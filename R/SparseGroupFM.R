@@ -97,7 +97,7 @@ SparseGroupFM <- function(Shat, r, group, penalty ="MCP",
   }
   obj0 <-  obj_p1 + obj_p2 + obj_p3
 
-  Qest <- round(Qest, 5)
+  Qest <- round(Qest, 10)
 
   return(list(Sest = Sest,  Qest = Qest,
               objvalue = objvalue, obj0 = obj0,
@@ -275,17 +275,28 @@ SparseGroupFM_bic2 <- function(ym, r, group, lamvec1, lamvec2)
 
   for(i in 1:nlam1)
   {
-    resi <- SparseGroupFM(Shat = Shat, r = r, group = group,
-                          lambda1 = lamvec1[i], lambda2 = 0,
-                          varimaxS = varimaxS)
-    if(mean(round(abs(resi$Qest),5)>0) >0)
-    {
-      predi <- fittedfun(resi$Qest,ym)
-      loss1[i] <- mean((ym - predi)^2)
-      param1[i] <- sum(round(resi$Qest,5)!=0)
-      bic1[i] <- log(loss1[i]) + param1[i]*log(n*p)/n/p
-    }
-    else{break}
+    # resi <- SparseGroupFM(Shat = Shat, r = r, group = group,
+    #                       lambda1 = lamvec1[i], lambda2 = 0,
+    #                       varimaxS = varimaxS)
+
+    # if(mean(round(abs(resi$Qest),5)>0) >0)
+    # {
+    #   predi <- fittedfun(resi$Qest,ym)
+    #   loss1[i] <- mean((ym - predi)^2)
+    #   param1[i] <- sum(round(resi$Qest,5)!=0)
+    #   bic1[i] <- log(loss1[i]) + param1[i]*log(n*p)/n/p
+    # }
+    # else{break}
+
+    resi <- sparsefa_seq_Q(Shat,r = r,lambda = lamvec1[i],
+                           penalty = "MCP", varimaxQ = varimaxS)
+    if(ncol(resi$Qest) == 0){break}
+    predi <- fittedfun(resi$Qest,ym)
+    loss1[i] <- mean((ym - predi)^2)
+    param1[i] <- sum(round(resi$Qest,10)!=0)
+    bic1[i] <- log(loss1[i]) + param1[i]*log(n*p)/n/p
+
+
   }
   lammin1 <- lamvec1[which.min(bic1)]
 
@@ -306,11 +317,11 @@ SparseGroupFM_bic2 <- function(ym, r, group, lamvec1, lamvec2)
     resi <- SparseGroupFM(Shat = Shat, r = r, group = group,
                           lambda1 = lammin1, lambda2 = lamvec2[i],
                           varimaxS = varimaxS)
-    if(mean(round(abs(resi$Qest),5)>0) >0)
+    if(mean(round(abs(resi$Qest),10)>0) >0)
     {
       predi <- fittedfun(resi$Qest,ym)
       loss2[i] <- mean((ym - predi)^2)
-      param2[i] <- sum(round(resi$Qest,5)!=0)
+      param2[i] <- sum(round(resi$Qest,10)!=0)
       bic2[i] <- log(loss2[i]) + param2[i]*log(n*p)/n/p
     }
     else{break}
