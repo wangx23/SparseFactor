@@ -97,7 +97,7 @@ SparseGroupFM <- function(Shat, r, group, penalty ="MCP",
   }
   obj0 <-  obj_p1 + obj_p2 + obj_p3
 
-  Qest <- round(Qest, 10)
+  #Qest <- round(Qest, 10)
 
   return(list(Sest = Sest,  Qest = Qest,
               objvalue = objvalue, obj0 = obj0,
@@ -163,15 +163,22 @@ seqfunQ_sparse <- function(G, B, p, q0, group_vec, lam1, lam2,
     q_cur <- q_update
     delta_cur <- delta_update
 
-    if(diff_norm1 + diff_norm2 <= sqrt(p)*tol)
+    if(diff_norm1 + diff_norm2 <= tol)
     {
       break
     }
 
   }
 
+  q_update[abs(q_update) < tol] <- 0
+
+  normz <- norm(B%*%q_update,"2")
+  q_update <- q_update/normz
+
   sm <- B %*% q_update
-  sm <- sm/norm(sm,"2")
+
+  # sm <- B %*% q_update
+  # sm <- sm/norm(sm,"2")
 
   return(list(sm = sm, qm = q_update, niters = mm))
 }
@@ -196,7 +203,7 @@ seqfunQ_sparse <- function(G, B, p, q0, group_vec, lam1, lam2,
 
 
 
-SparseGroupFM_bic1 <- function(ym, r, group, lamvec)
+SparseGroupFM_bic1 <- function(ym, r, group, lamvec, tol = 1e-6)
 {
   p <- ncol(ym)
   n <- nrow(ym)
@@ -216,12 +223,12 @@ SparseGroupFM_bic1 <- function(ym, r, group, lamvec)
   {
     resi <- SparseGroupFM(Shat = Shat, r = r, group = group,
                           lambda1 = lamvec[i], lambda2 = lamvec[i],
-                          varimaxS = varimaxS)
-    if(mean(round(abs(resi$Qest),10)>0) >0)
+                          varimaxS = varimaxS, tol = tol)
+    if(mean(abs(resi$Qest)>0) >0)
     {
       predi <- fittedfun(resi$Qest,ym)
       loss1[i] <- mean((ym - predi)^2)
-      param1[i] <- sum(round(resi$Qest,10)!=0)
+      param1[i] <- sum(resi$Qest!=0)
       bic1[i] <- log(loss1[i]) + param1[i]*log(n*p)/n/p
     }
     else{break}
@@ -229,7 +236,7 @@ SparseGroupFM_bic1 <- function(ym, r, group, lamvec)
   lammin <- lamvec[which.min(bic1)]
   res1 <- SparseGroupFM(Shat = Shat, r = r, group = group,
                         lambda1 = lammin, lambda2 = lammin,
-                        varimaxS = varimaxS)
+                        varimaxS = varimaxS, tol = tol)
 
   bic <- data.frame(lambda = lamvec, npara = param1, bic = bic1)
   out <- list(fit = res1, bic = bic, lambda = lamvec, lammin = lammin)
@@ -255,7 +262,7 @@ SparseGroupFM_bic1 <- function(ym, r, group, lamvec)
 #' @param lamvec2 a vector of lambda value for group
 
 
-SparseGroupFM_bic2 <- function(ym, r, group, lamvec1, lamvec2)
+SparseGroupFM_bic2 <- function(ym, r, group, lamvec1, lamvec2, tol = 1e-6)
 {
   p <- ncol(ym)
   n <- nrow(ym)
@@ -277,32 +284,30 @@ SparseGroupFM_bic2 <- function(ym, r, group, lamvec1, lamvec2)
   {
     # resi <- SparseGroupFM(Shat = Shat, r = r, group = group,
     #                       lambda1 = lamvec1[i], lambda2 = 0,
-    #                       varimaxS = varimaxS)
-
-    # if(mean(round(abs(resi$Qest),5)>0) >0)
+    #                       varimaxS = varimaxS, tol = tol)
+    # if(mean(abs(resi$Qest)>0) >0)
     # {
     #   predi <- fittedfun(resi$Qest,ym)
     #   loss1[i] <- mean((ym - predi)^2)
-    #   param1[i] <- sum(round(resi$Qest,5)!=0)
+    #   param1[i] <- sum(resi$Qest!=0)
     #   bic1[i] <- log(loss1[i]) + param1[i]*log(n*p)/n/p
     # }
     # else{break}
 
     resi <- sparsefa_seq_Q(Shat,r = r,lambda = lamvec1[i],
-                           penalty = "MCP", varimaxQ = varimaxS)
+                           penalty = "MCP", varimaxQ = varimaxS, tol1 = tol)
     if(ncol(resi$Qest) == 0){break}
     predi <- fittedfun(resi$Qest,ym)
     loss1[i] <- mean((ym - predi)^2)
-    param1[i] <- sum(round(resi$Qest,10)!=0)
+    param1[i] <- sum(resi$Qest!=0)
     bic1[i] <- log(loss1[i]) + param1[i]*log(n*p)/n/p
-
 
   }
   lammin1 <- lamvec1[which.min(bic1)]
 
-  res1 <- SparseGroupFM(Shat = Shat, r = r, group = group,
-                        lambda1 = lammin1, lambda2 = 0,
-                        varimaxS = varimaxS)
+  # res1 <- SparseGroupFM(Shat = Shat, r = r, group = group,
+  #                       lambda1 = lammin1, lambda2 = 0,
+  #                       varimaxS = varimaxS, tol = tol)
 
 
   ### step 2
@@ -316,12 +321,12 @@ SparseGroupFM_bic2 <- function(ym, r, group, lamvec1, lamvec2)
   {
     resi <- SparseGroupFM(Shat = Shat, r = r, group = group,
                           lambda1 = lammin1, lambda2 = lamvec2[i],
-                          varimaxS = varimaxS)
-    if(mean(round(abs(resi$Qest),10)>0) >0)
+                          varimaxS = varimaxS, tol = tol)
+    if(mean(abs(resi$Qest)>0) >0)
     {
       predi <- fittedfun(resi$Qest,ym)
       loss2[i] <- mean((ym - predi)^2)
-      param2[i] <- sum(round(resi$Qest,10)!=0)
+      param2[i] <- sum(resi$Qest!=0)
       bic2[i] <- log(loss2[i]) + param2[i]*log(n*p)/n/p
     }
     else{break}
@@ -331,7 +336,7 @@ SparseGroupFM_bic2 <- function(ym, r, group, lamvec1, lamvec2)
 
   res2 <- SparseGroupFM(Shat = Shat, r = r, group = group,
                         lambda1 = lammin1, lambda2 = lammin2,
-                        varimaxS = varimaxS)
+                        varimaxS = varimaxS, tol = tol)
 
   bic1 <- data.frame(lambda = lamvec1, npara = param1, bic = bic1)
   bic2 <- data.frame(lambda = lamvec2, npara = param2, bic = bic2)

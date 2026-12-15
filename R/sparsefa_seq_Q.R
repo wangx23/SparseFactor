@@ -115,6 +115,7 @@ seqfunQ <- function(A, B, p, q_old, d1_old, v, niters, lam1, tol1, rho, penalty)
     }
   }
 
+
   if(norm(q_updated, "2")!=0)
   {
     normz <- norm(B%*%q_updated,"2")
@@ -134,7 +135,7 @@ seqfunQ <- function(A, B, p, q_old, d1_old, v, niters, lam1, tol1, rho, penalty)
 #' @param lambda a vector of pre-defined lambda value
 #' @param penalty penalty option in ncvreg, can be MCP, SCAD, lasso
 #'
-sparsefa_seq_bic <- function(ym, r, lambda, h0=1, penalty = "MCP")
+sparsefa_seq_bic <- function(ym, r, lambda, h0=1, penalty = "MCP", tol = 1e-6)
 {
   p <- ncol(ym)
   n <- nrow(ym)
@@ -153,17 +154,17 @@ sparsefa_seq_bic <- function(ym, r, lambda, h0=1, penalty = "MCP")
   for(i in 1:nlam1)
   {
     resi <- sparsefa_seq_Q(Qt = Qt,r = r,lambda = lambda[i], penalty = penalty,
-                           varimaxQ = varimaxQ)
+                           varimaxQ = varimaxQ, tol1 = tol)
     if(ncol(resi$Qest) == 0){break}
     predi <- fittedfun(resi$Qest,ym)
     loss1[i] <- mean((ym - predi)^2)
-    param1[i] <- sum(round(resi$Qest,10)!=0)
+    param1[i] <- sum(resi$Qest!=0)
     bic1[i] <- log(loss1[i]) + param1[i]*log(n*p)/n/p
   }
 
 
   res1 <- sparsefa_seq_Q(Qt = Qt,r = r,lambda = lambda[which.min(bic1)],
-                         penalty = penalty, varimaxQ = varimaxQ)
+                         penalty = penalty, varimaxQ = varimaxQ, tol1 = tol)
 
 
   out <- list(fit = res1, bic = bic1, lambda = lambda,

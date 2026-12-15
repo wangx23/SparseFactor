@@ -4,7 +4,7 @@
 \alias{sparsefa_seq_bic}
 \title{Sparse factor models using bic}
 \usage{
-sparsefa_seq_bic(ym, r, lambda, h0 = 1, penalty = "MCP")
+sparsefa_seq_bic(ym, r, lambda, h0 = 1, penalty = "MCP", tol = 1e-06)
 }
 \arguments{
 \item{ym}{a n*p time series matrix}

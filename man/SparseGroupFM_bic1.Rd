@@ -4,7 +4,7 @@
 \alias{SparseGroupFM_bic1}
 \title{Sparse Group Factor models based on BIC, same lambda for two tuning}
 \usage{
-SparseGroupFM_bic1(ym, r, group, lamvec)
+SparseGroupFM_bic1(ym, r, group, lamvec, tol = 1e-06)
 }
 \arguments{
 \item{ym}{n*p time series}
